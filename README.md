@@ -10,7 +10,7 @@ This is the copy of RetroSpace that runs on its own backend. It looks and works 
 
 - it has its own Convex deployment and database;
 - it holds no accounts, posts or messages from the first site;
-- it signs people in with an email address and a password, so accounts work without an email provider.
+- it signs people up with a username and a password, so no email address is needed.
 
 Nothing here touches the first deployment or its data.
 
@@ -56,7 +56,7 @@ The output is `retrospace-modern/dist`.
 
 ## Sign-in
 
-- Email and password: `src/pages/Signup.tsx`, `src/pages/Login.tsx`, provider list in `src/convex/auth.ts`.
+- Username and password: `src/pages/Signup.tsx`, `src/pages/Login.tsx`, provider list in `src/convex/auth.ts`. The sign-up form asks for a username only. The provider stores it as a local-only address (`<username>@username.retrospace.local`), so nothing is sent anywhere.
 - The emailed one-time code provider (`src/convex/auth/emailOtp.ts`) is still registered, but it needs `VLY_INTEGRATION_KEY` on the Convex deployment. Without that key it cannot send codes.
 - The Convex deployment needs `JWT_PRIVATE_KEY`, `JWKS`, `SITE_URL` and `VLY_CONVEX_AUTH_ISSUER`.
 

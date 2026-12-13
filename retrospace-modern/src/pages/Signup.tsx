@@ -2,7 +2,7 @@ import { api } from "@/convex/_generated/api";
 import { useSession } from "@/lib/session";
 import { useProfileSetup } from "@/lib/useProfileSetup";
 import { useSubmit } from "@/lib/useSubmit";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Box, Btn, Field, Notice, Select, TextInput } from "@/components/retro";
@@ -35,13 +35,31 @@ function SignupInner() {
 
   const usernameOk = USERNAME_RE.test(username);
   const passwordOk = password.length >= 8 && password === confirm;
+  // Convex hides sign-in error text in production, so ask before signing up
+  const taken = useQuery(
+    api.authCheck.usernameTaken,
+    usernameOk ? { username } : "skip",
+  );
+  const usernameTaken = taken === true;
 
   async function submitDetails(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!usernameOk || !passwordOk) return;
+    if (!usernameOk || !passwordOk || usernameTaken) return;
     const formData = new FormData(event.currentTarget);
+    formData.set("username", username);
+    formData.set("password", password);
     formData.set("flow", "signUp");
-    const signedIn = await run(() => signIn("password", formData));
+    const signedIn = await run(async () => {
+      try {
+        return await signIn("password", formData);
+      } catch (thrown) {
+        const text = String((thrown as Error)?.message ?? thrown);
+        if (/already exists|server error|called by client/i.test(text)) {
+          throw new Error("That username is taken. Try another one.");
+        }
+        throw thrown;
+      }
+    });
     if (signedIn === undefined) return;
     // `signIn` only stores the tokens; the client attaches them on its next
     // render, so createProfile retries until the request is authenticated
@@ -64,7 +82,7 @@ function SignupInner() {
 
   async function guest() {
     // Browsing is open to everyone. No session is started and no account row
-    // is written — a profile only exists once the email flow completes.
+    // is written — a profile only exists once the sign-up completes.
     navigate("/browse", { replace: true });
   }
 
@@ -79,7 +97,7 @@ function SignupInner() {
                   Your page will live at retrospace.example/profile/<b>username</b>.
                   Letters, numbers and underscores, 3–20 characters.
                 </p>
-                <Field label="Username">
+                <Field label="Username" hint="this is also your log in">
                   <TextInput
                     value={username}
                     onChange={(event) =>
@@ -95,7 +113,10 @@ function SignupInner() {
                 {username && !usernameOk ? (
                   <Notice>Usernames need 3–20 lowercase letters, numbers or underscores.</Notice>
                 ) : null}
-                {usernameOk ? (
+                {usernameOk && usernameTaken ? (
+                  <Notice>That username is taken. Try another one.</Notice>
+                ) : null}
+                {usernameOk && !usernameTaken ? (
                   <div className="retro-ok">
                     Your page: /profile/{username}
                   </div>
@@ -144,20 +165,11 @@ function SignupInner() {
               </div>
 
               <div className="retro-subbox">
-                <b>3. Your login details</b>
+                <b>3. Your password</b>
                 <p className="retro-meta" style={{ margin: "3px 0" }}>
-                  Use this email and password to log in again. There is no code
-                  to wait for.
+                  You log in with your username and this password. No email
+                  address is needed, and nothing is sent to you.
                 </p>
-                <Field label="Email address">
-                  <TextInput
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                  />
-                </Field>
                 <Field label="Password" hint="8 characters or more">
                   <TextInput
                     name="password"
@@ -206,7 +218,9 @@ function SignupInner() {
               <Btn
                 type="submit"
                 variant="primary"
-                disabled={busy || setupBusy || !usernameOk || !passwordOk}
+                disabled={
+                  busy || setupBusy || !usernameOk || !passwordOk || usernameTaken
+                }
               >
                 {busy || setupBusy ? "Creating your account…" : "Create my profile"}
               </Btn>{" "}

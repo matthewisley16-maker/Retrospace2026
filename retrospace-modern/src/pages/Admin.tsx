@@ -197,7 +197,11 @@ export default function Admin() {
                     <Link to={`/profile/${member.handle}`}>{member.displayName}</Link>
                     <span className="retro-meta"> @{member.handle}</span>
                   </td>
-                  <td className="retro-meta">{member.email ?? "—"}</td>
+                  <td className="retro-meta">
+                    {member.email && !member.email.endsWith("@username.retrospace.local")
+                      ? member.email
+                      : "—"}
+                  </td>
                   <td className="retro-meta">{formatDateTime(member.createdAt)}</td>
                   <td className="retro-meta">{timeAgo(member.lastActiveAt)}</td>
                   <td className="retro-meta">

@@ -14,7 +14,7 @@ function LoginInner() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const returnTo = resolveReturnTo(params.get("returnTo"));
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const { busy, error, run } = useSubmit();
 
@@ -25,10 +25,21 @@ function LoginInner() {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData();
-    formData.set("email", email);
+    formData.set("username", username.trim().toLowerCase());
     formData.set("password", password);
     formData.set("flow", "signIn");
-    const result = await run(() => signIn("password", formData));
+    const result = await run(async () => {
+      try {
+        return await signIn("password", formData);
+      } catch (thrown) {
+        const text = String((thrown as Error)?.message ?? thrown);
+        // Convex hides the server text in production
+        if (/invalid credentials|server error|called by client/i.test(text)) {
+          throw new Error("Wrong username or password.");
+        }
+        throw thrown;
+      }
+    });
     if (result !== undefined) navigate(returnTo, { replace: true });
   }
 
@@ -50,17 +61,16 @@ function LoginInner() {
         <Box title="Member Log In">
           <form onSubmit={submit}>
             <p style={{ marginTop: 0 }}>
-              Enter the email and password you chose when you signed up.
+              Enter the username and password you chose when you signed up.
             </p>
-            <Field label="Email address">
+            <Field label="Username">
               <TextInput
-                name="email"
-                type="email"
+                name="username"
                 required
-                autoComplete="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="you@example.com"
+                autoComplete="username"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="xX_razorlip_Xx"
               />
             </Field>
             <Field label="Password">
@@ -107,7 +117,7 @@ function LoginInner() {
         </Box>
         <Box title="Trouble signing in?">
           <p style={{ marginTop: 0 }} className="retro-meta">
-            Check the spelling of your email and password. Still stuck? Browse
+            Check the spelling of your username and password. Still stuck? Browse
             as a guest for now — your account is still there.
           </p>
           <Link to="/learn">New to all of this? Read the beginner guide →</Link>
