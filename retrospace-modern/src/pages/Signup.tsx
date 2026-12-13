@@ -167,9 +167,18 @@ function SignupInner() {
               <div className="retro-subbox">
                 <b>3. Your password</b>
                 <p className="retro-meta" style={{ margin: "3px 0" }}>
-                  You log in with your username and this password. No email
-                  address is needed, and nothing is sent to you.
+                  You log in with your username and this password. An email
+                  address is optional: add one only if you want to be reachable.
+                  Nothing is sent to you.
                 </p>
+                <Field label="Email address" hint="optional">
+                  <TextInput
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                  />
+                </Field>
                 <Field label="Password" hint="8 characters or more">
                   <TextInput
                     name="password"

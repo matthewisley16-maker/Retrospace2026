@@ -131,7 +131,7 @@ export const ensure = mutation({
         ok: false as const,
         reason: "guest" as const,
         message:
-          "Browsing never needs an account. Finish the sign-up form with your email address when you are ready to post.",
+          "Browsing never needs an account. Finish the sign-up form with a username and password when you are ready to post.",
       };
     }
 

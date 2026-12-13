@@ -39,8 +39,10 @@ async function adminOrNull(ctx: QueryCtx | MutationCtx): Promise<AdminUser | nul
     return null;
   }
   if (!user) return null;
-  return isAdminEmail(user.email)
-    ? { _id: user._id as string, email: user.email, name: user.name }
+  // the login address is local-only, so an admin is matched by contact email
+  const contact = user.contactEmail ?? user.email;
+  return isAdminEmail(contact)
+    ? { _id: user._id as string, email: contact, name: user.name }
     : null;
 }
 
@@ -144,7 +146,7 @@ export const overview = query({
         _id: profile._id,
         handle: profile.handle,
         displayName: profile.displayName,
-        email: user?.email ?? null,
+        email: user?.contactEmail ?? null,
         createdAt: profile.createdAt,
         lastActiveAt: profile.lastActiveAt,
         profileViews: profile.profileViews ?? 0,
